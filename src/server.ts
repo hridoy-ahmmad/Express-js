@@ -117,6 +117,34 @@ app.get("/api/v1/users/:id", async (req: Request, res: Response) => {
     });
   }
 });
+app.put("/api/v1/users/:id", async (req: Request, res: Response) => {
+  try {
+    const { name, age, password, is_active } = req.body;
+    const { id } = req.params;
+    const result = await pool.query(
+      `
+     UPDATE users SET
+     name = COALESCE($1, name),
+     age = COALESCE($2, age),
+     password = COALESCE($3, password),
+     is_Active = COALESCE($4, is_Active)
+     WHERE id=$5 RETURNING *
+      `,
+      [name ?? null, age ?? null, password ?? null, is_active ?? null, id],
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "User Updated successfully",
+      data: result?.rows[0],
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      succes: false,
+      message: error?.message,
+    });
+  }
+});
 
 app.listen(port, () => {
   console.log(`Server is running port ${port}`);
