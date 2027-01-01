@@ -4,7 +4,7 @@ import express, {
   type Response,
 } from "express";
 import { json } from "node:stream/consumers";
-import { Pool } from "pg";
+import { Pool, Result } from "pg";
 
 const app: Application = express();
 const port = 3000;
@@ -22,7 +22,7 @@ console.log(pool);
 const dbTable = async () => {
   try {
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS myUsers (
+      CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       name VARCHAR(255),
       email VARCHAR(255) UNIQUE NOT NULL,
@@ -48,13 +48,30 @@ app.get("/", (req: Request, res: Response) => {
   });
 });
 
-app.post("/", (req: Request, res: Response) => {
-  const { name, age, password } = req.body;
-  res.status(200).json({
-    success: true,
-    message: "Hello Duniar vai lok",
-    data: { name, age },
-  });
+app.post("/api/v1/users", async (req: Request, res: Response) => {
+  const { name, email, age, password } = req.body;
+
+  try {
+    const result = await pool.query(
+      `
+  INSERT INTO users (name, email, age, password)
+  VALUES ($1, $2, $3, $4) RETURNING *
+  `,
+      [name, email, age, password],
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "User Created",
+      data: result.rows,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
 });
 
 app.listen(port, () => {
